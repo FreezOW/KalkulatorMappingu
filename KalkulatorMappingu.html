@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Asystent Mappingu</title>
+<style>
+    /* Globalne kolory ciemnego motywu */
+    :root {
+        --bg-color: #121212;
+        --container-bg: #1e1e1e;
+        --card-bg: #252525;
+        --metric-bg: #2a2a2a;
+        --text-main: #e0e0e0;
+        --text-muted: #aaaaaa;
+        --border-color: #333333;
+        --border-light: #444444;
+        --accent-color: #4dabf7;
+        --accent-hover: #339af0;
+        --btn-danger: #c82333;
+        --btn-danger-hover: #bd2130;
+    }
+
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg-color); color: var(--text-main); margin: 0; padding: 20px; color-scheme: dark; }
+    h1, h2, h3, h4 { color: #ffffff; }
+    
+    .container { max-width: 1400px; margin: 0 auto; background: var(--container-bg); padding: 20px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
+    
+    /* Zakładki */
+    .tabs { display: flex; border-bottom: 2px solid var(--border-color); margin-bottom: 20px; }
+    .tab { padding: 12px 24px; cursor: pointer; font-weight: bold; color: #888; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: 0.3s; }
+    .tab:hover { color: var(--accent-color); }
+    .tab.active { color: var(--accent-color); border-bottom: 2px solid var(--accent-color); }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    
+    /* Siatka */
+    .row { display: flex; flex-wrap: wrap; gap: 20px; }
+    .col { flex: 1; min-width: 300px; }
+    
+    /* Karty i metryki */
+    .card { background: var(--card-bg); padding: 20px; border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 20px; }
+    .metric { background: var(--metric-bg); padding: 15px; border-radius: 8px; border: 1px solid var(--border-color); text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+    .metric-value { font-size: 24px; font-weight: bold; color: var(--accent-color); margin-top: 5px; }
+    
+    /* Formularze */
+    label { display: block; font-weight: bold; margin-bottom: 5px; margin-top: 15px; color: #cccccc; }
+    input, select { width: 100%; padding: 10px; background-color: #2c2c2c; color: #ffffff; border: 1px solid var(--border-light); border-radius: 4px; box-sizing: border-box; font-size: 14px; }
+    input:focus, select:focus { outline: none; border-color: var(--accent-color); }
+    
+    /* Przyciski */
+    button { background: #0062cc; color: #fff; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-size: 16px; font-weight: bold; margin-top: 15px; transition: 0.2s; }
+    button:hover { background: #0056b3; }
+    button.danger { background: var(--btn-danger); }
+    button.danger:hover { background: var(--btn-danger-hover); }
+    
+    /* Tabele */
+    table { width: 100%; border-collapse: collapse; margin-top: 15px; color: #eeeeee; }
+    th, td { border: 1px solid var(--border-light); padding: 10px; text-align: left; }
+    th { background-color: #2c2c2c; color: #ffffff; }
+    
+    /* Alerty */
+    .alert { padding: 15px; margin-bottom: 20px; border: 1px solid transparent; border-radius: 4px; font-weight: 500; }
+    .alert-info { color: #99d3df; background-color: #11333f; border-color: #164a59; }
+    .alert-success { color: #a3d4b0; background-color: #103d1a; border-color: #155123; }
+    .alert-warning { color: #ebd188; background-color: #423405; border-color: #594708; }
+    .alert-danger { color: #e8aeb4; background-color: #4a1217; border-color: #63181f; }
+    
+    /* Galeria sprzętu */
+    .gallery { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 20px; }
+    .gallery-item { border: 1px solid var(--border-color); padding: 15px; border-radius: 8px; width: 100%; max-width: 280px; display: flex; align-items: center; flex-direction: column; background-color: var(--card-bg); box-sizing: border-box; }
+    
+    /* Białe tło dla obrazków, aby zachować widoczność ciemnych elementów projektorów */
+    .gallery-img-wrapper { display: flex; justify-content: center; width: 100%; height: 180px; align-items: center; background-color: #ffffff; border-radius: 6px; padding: 10px; box-sizing: border-box; }
+    .gallery-img { max-width: 160px; max-height: 160px; width: auto; height: auto; margin: 0 auto; display: block; }
+    .gallery-text { text-align: center; width: 100%; margin-top: 15px; }
+
+    /* Ciemne paski przewijania */
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: var(--bg-color); }
+    ::-webkit-scrollbar-thumb { background: #555; border-radius: 5px; }
+    ::-webkit-scrollbar-thumb:hover { background: #777; }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Projektowanie Projekcji: Kalkulator, Planner i Magazyn</h1>
+    
+    <div class="tabs">
+        <div class="tab active" onclick="switchTab('calc')">Kalkulator Szybki</div>
+        <div class="tab" onclick="switchTab('planner')">Planner Wydarzenia</div>
+        <div class="tab" onclick="switchTab('inventory')">Mój Magazyn</div>
+    </div>
+
+    <!-- ZAKŁADKA 1: KALKULATOR -->
+    <div id="calc" class="tab-content active">
+        <h2>Szybkie liczenie pojedynczej ściany</h2>
+        <div class="row">
+            <div class="col card">
+                <label>Szerokość fasady (metry):</label>
+                <input type="number" id="calc_w" value="10" min="1" step="0.5" oninput="updateCalc()">
+                <label>Wysokość fasady (metry):</label>
+                <input type="number" id="calc_h" value="20" min="1" step="0.5" oninput="updateCalc()">
+                <div id="calc_area_alert" class="alert alert-info mt-3">Powierzchnia robocza: 200.00 m²</div>
+            </div>
+            <div class="col card">
+                <label>Odległość projektora od budynku (metry):</label>
+                <input type="number" id="calc_d" value="25" min="1" step="0.5" oninput="updateCalc()">
+                <div id="calc_tr_alert" class="alert alert-success mt-3">Wymagany Throw Ratio: 1.25</div>
+                <div id="calc_orient_alert" class="alert alert-warning">Rekomendowany montaż: Pionowa (Portrait)</div>
+            </div>
+        </div>
+
+        <h2>Dobór Sprzętu</h2>
+        <div class="card">
+            <label>Dostępne maszyny w bazie:</label>
+            <select id="calc_proj" onchange="updateCalc()"></select>
+            
+            <div class="row" style="margin-top: 20px;">
+                <div class="col metric">
+                    <div>Jasność rzutnika</div>
+                    <div id="calc_lm_val" class="metric-value">-</div>
+                </div>
+                <div class="col metric">
+                    <div>Rozdzielczość</div>
+                    <div id="calc_res_val" class="metric-value">-</div>
+                </div>
+                <div class="col metric">
+                    <div>Szacowana Jasność</div>
+                    <div id="calc_lux_val" class="metric-value">-</div>
+                </div>
+            </div>
+            <div id="calc_lux_alert" class="alert mt-3" style="display:none;"></div>
+            <div id="calc_lens_alert" class="alert mt-3" style="display:none;"></div>
+        </div>
+    </div>
+
+    <!-- ZAKŁADKA 2: PLANNER -->
+    <div id="planner" class="tab-content">
+        <h2>Krok 1: Zdefiniuj wszystkie fasady eventu</h2>
+        <div class="card" style="overflow-x: auto;">
+            <table id="buildings_table">
+                <thead><tr><th>Nazwa Fasady</th><th>Szerokość (m)</th><th>Wysokość (m)</th><th>Odległość (m)</th><th>Akcja</th></tr></thead>
+                <tbody></tbody>
+            </table>
+            <button onclick="addBuilding()">+ Dodaj Fasadę</button>
+        </div>
+
+        <h2>Krok 2: Konfiguracja Sprzętu i Mapowanie na żywo</h2>
+        <div class="row">
+            <div class="col card">
+                <h3>Ustawienia Połączeń</h3>
+                <label>Wybierz fasady (przytrzymaj Ctrl/Cmd aby zaznaczyć wiele):</label>
+                <select id="plan_fasady" multiple size="4" onchange="updatePlannerLive()"></select>
+                
+                <label>Wybierz model projektora:</label>
+                <select id="plan_proj" onchange="updatePlannerLive()"></select>
+                
+                <div id="plan_avail_alert" class="alert alert-info" style="display:none;"></div>
+                
+                <label>Ilość projektorów (Stacking):</label>
+                <input type="number" id="plan_qty" value="1" min="1" oninput="updatePlannerLive()">
+                
+                <button id="btn_save_plan" onclick="savePlan()" style="width:100%; margin-top:20px;">Zapisz konfigurację do Planu</button>
+            </div>
+            
+            <div class="col card" id="plan_live_results">
+                <h3>Obliczenia na żywo</h3>
+                <p>Wybierz fasadę i sprzęt.</p>
+            </div>
+        </div>
+
+        <h2>Gotowy Plan Wydarzenia (Sprzęt)</h2>
+        <div class="card" style="overflow-x: auto;">
+            <table id="plan_table">
+                <thead><tr><th>Fasady</th><th>Montaż</th><th>Projektory</th><th>Obiektyw</th><th>Lumeny</th><th>Wynik (Lux)</th></tr></thead>
+                <tbody></tbody>
+            </table>
+            <button class="danger" onclick="clearPlan()">Wyczyść Plan</button>
+        </div>
+    </div>
+
+    <!-- ZAKŁADKA 3: MAGAZYN -->
+    <div id="inventory" class="tab-content">
+        <h2>Wizualizacja Sprzętu</h2>
+        <div id="inventory_gallery" class="gallery"></div>
+        
+        <h2>Tabela Projektorów</h2>
+        <div class="card" style="overflow-x: auto;">
+            <table id="inv_proj_table">
+                <thead><tr><th>Model</th><th>Ilość</th><th>Rozdz.</th><th>Porty</th><th>Lumeny</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <h2>Tabela Obiektywów</h2>
+        <div class="card" style="overflow-x: auto;">
+            <table id="inv_lens_table">
+                <thead><tr><th>Model</th><th>Ilość</th><th>Min TR</th><th>Max TR</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    const defaultData = {
+        projectors: [
+            { model: 'Epson EB-L630U (6200)', qty: 8, res: 'WUXGA', ports: 'HDMI, HDBaseT', lm: 6200, img: 'https://groda.pl/wp-content/uploads/2026/02/EBL690U.png' },
+            { model: 'Epson EB-PU1008B (8500)', qty: 2, res: 'WUXGA', ports: 'SDI, HDMI, DVI-D, HDBaseT', lm: 8500, img: 'https://images.visunextgroup.com/images/D/750/1/1000018842/pl/epson/Epson-EB-PU1008B-Projektor-o-jasnosci-8500-lumenow-z-elastycznym-obiektywem-dla-instytucji-edukacyjnych.webp' },
+            { model: 'Epson EB-L20000U (20000)', qty: 4, res: 'WUXGA', ports: 'SDI, HDMI, DVI-D, HDBaseT', lm: 20000, img: 'https://i8.amplience.net/i/epsonemear/26922-productpicture-lores-ix-eb-l20000u_main?$product-xlarge$&fmt=auto' },
+            { model: 'Epson EB-L1500U (12000)', qty: 4, res: 'WUXGA', ports: 'SDI, HDMI, DisplayPort', lm: 12000, img: 'https://groda.pl/wp-content/uploads/2024/04/EPSON-EB-L1505UH-400-300x300.png' },
+            { model: 'Epson EB-L1715S (15000)', qty: 2, res: 'WUXGA', ports: 'SDI, HDMI, DVI-D, HDBaseT', lm: 15000, img: 'https://groda.pl/wp-content/uploads/2024/04/EPSON-EB-L1715S-400-300x300.png' },
+            { model: 'Epson EB-PU2216B (16000)', qty: 2, res: 'WUXGA (4K Enh.)', ports: 'SDI, HDMI, DVI-D, HDBaseT', lm: 16000, img: 'https://i8.amplience.net/i/epsonemear/pu2200_b_std_03_png?$product-xlarge$&fmt=auto&img404=missing_product&v=1' },
+            { model: 'Epson EB-535W (3400)', qty: 4, res: 'WXGA', ports: 'HDMI, VGA', lm: 3400, img: 'https://groda.pl/wp-content/uploads/2024/04/PROJEKTOR-EPSON-3400-EB-535W-400x400-1-300x300.png' },
+            { model: 'Epson EB-5530U (5500)', qty: 2, res: 'WUXGA', ports: 'HDMI, VGA, HDBaseT', lm: 5500, img: 'https://groda.pl/wp-content/uploads/2024/04/productpicture-hires-eb-5530u_w_03_cropped.png-300x138-1-287x300.png' }
+        ],
+        lenses: [
+            { model: 'ELPLU03S', qty: 1, min: 0.35, max: 0.35 }, { model: 'ELPLU04', qty: 6, min: 0.64, max: 0.77 },
+            { model: 'ELPLW05', qty: 2, min: 0.77, max: 1.07 }, { model: 'ELPLW06', qty: 4, min: 1.19, max: 1.62 },
+            { model: 'ELPLW08', qty: 1, min: 0.86, max: 1.21 }, { model: 'ELPLM09', qty: 2, min: 1.57, max: 2.56 },
+            { model: 'ELPLM10', qty: 2, min: 2.42, max: 3.71 }, { model: 'ELPLM11', qty: 4, min: 3.54, max: 5.41 },
+            { model: 'ELPLM15', qty: 4, min: 5.27, max: 7.41 }
+        ],
+        buildings: [
+            { id: 1, name: 'Fasada A', w: 10.0, h: 20.0, d: 25.0 },
+            { id: 2, name: 'Fasada B', w: 20.0, h: 10.0, d: 25.0 }
+        ],
+        plan: []
+    };
+
+    let appData = JSON.parse(localStorage.getItem('mappingAppPRO')) || defaultData;
+
+    function saveData() {
+        localStorage.setItem('mappingAppPRO', JSON.stringify(appData));
+        renderAll();
+    }
+
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        event.currentTarget.classList.add('active');
+    }
+
+    function optimizeProjection(w, h, d) {
+        const ar = 1.6;
+        const w_land = Math.max(w, h * ar);
+        const w_port = Math.max(h, w * ar);
+        let mode, w_opt;
+        
+        if (w_port < w_land) {
+            mode = "Pionowa (Portrait)";
+            w_opt = w_port;
+        } else {
+            mode = "Pozioma (Landscape)";
+            w_opt = w_land;
+        }
+        const tr = w_opt > 0 ? d / w_opt : 0;
+        return { mode, tr };
+    }
+
+    function getAvailableProj(model) {
+        const p = appData.projectors.find(x => x.model === model);
+        if (!p) return 0;
+        let total = p.qty;
+        let used = 0;
+        appData.plan.forEach(item => {
+            if (item.proj.includes(model)) {
+                let parts = item.proj.split('x');
+                if (parts.length > 1) used += parseInt(parts[0]);
+            }
+        });
+        return Math.max(0, total - used);
+    }
+
+    function findLens(tr) {
+        return appData.lenses.find(l => tr >= l.min && tr <= l.max);
+    }
+
+    function updateCalc() {
+        const w = parseFloat(document.getElementById('calc_w').value) || 0;
+        const h = parseFloat(document.getElementById('calc_h').value) || 0;
+        const d = parseFloat(document.getElementById('calc_d').value) || 0;
+        const model = document.getElementById('calc_proj').value;
+        const area = w * h;
+        
+        document.getElementById('calc_area_alert').innerText = `Powierzchnia robocza: ${area.toFixed(2)} m²`;
+        
+        const opt = optimizeProjection(w, h, d);
+        document.getElementById('calc_tr_alert').innerText = `Wymagany Throw Ratio: ${opt.tr.toFixed(2)}`;
+        
+        const orientEl = document.getElementById('calc_orient_alert');
+        orientEl.innerText = `Rekomendowany montaż: ${opt.mode}`;
+        orientEl.className = opt.mode.includes('Portrait') ? 'alert alert-warning mt-3' : 'alert alert-info mt-3';
+
+        const proj = appData.projectors.find(x => x.model === model);
+        if (proj) {
+            document.getElementById('calc_lm_val').innerText = `${proj.lm} lm`;
+            document.getElementById('calc_res_val').innerText = proj.res;
+            
+            const lux = area > 0 ? proj.lm / area : 0;
+            const luxEl = document.getElementById('calc_lux_val');
+            const luxAlert = document.getElementById('calc_lux_alert');
+            
+            luxEl.innerText = `${Math.round(lux)} Lux`;
+            luxAlert.style.display = 'block';
+            
+            if (lux < 80) {
+                luxEl.style.color = '#ff8787'; // Jasny czerwony dla trybu ciemnego
+                luxAlert.className = 'alert alert-danger mt-3';
+                luxAlert.innerText = '⚠️ Wymagany Stack! Jasność poniżej 80 Lux.';
+            } else {
+                luxEl.style.color = '#8ce99a'; // Jasny zielony dla trybu ciemnego
+                luxAlert.className = 'alert alert-success mt-3';
+                luxAlert.innerText = '✅ Świetny wynik jasności!';
+            }
+
+            const lensAlert = document.getElementById('calc_lens_alert');
+            lensAlert.style.display = 'block';
+            if (model.includes('3400') || model.includes('5500')) {
+                lensAlert.className = 'alert alert-info mt-3';
+                lensAlert.innerText = 'Obiektyw: Wbudowany (stały)';
+            } else {
+                const lens = findLens(opt.tr);
+                if (lens) {
+                    lensAlert.className = 'alert alert-success mt-3';
+                    lensAlert.innerHTML = `✅ Pasujący obiektyw: <strong>${lens.model}</strong> (${lens.min} - ${lens.max})`;
+                } else {
+                    lensAlert.className = 'alert alert-danger mt-3';
+                    lensAlert.innerText = '❌ Brak idealnego obiektywu w magazynie dla tego rzutu.';
+                }
+            }
+        }
+    }
+
+    let currentPlanSelection = null;
+
+    function updatePlannerLive() {
+        const selFasady = Array.from(document.getElementById('plan_fasady').selectedOptions).map(opt => parseInt(opt.value));
+        const model = document.getElementById('plan_proj').value;
+        const qtyInput = document.getElementById('plan_qty');
+        
+        const avail = getAvailableProj(model);
+        const availAlert = document.getElementById('plan_avail_alert');
+        availAlert.style.display = 'block';
+        
+        if (avail > 0) {
+            availAlert.className = 'alert alert-info mt-3';
+            availAlert.innerHTML = `Wolne sztuki na stanie w tym momencie: <strong>${avail}</strong>`;
+            qtyInput.max = avail;
+            if (parseInt(qtyInput.value) > avail) qtyInput.value = avail;
+        } else {
+            availAlert.className = 'alert alert-danger mt-3';
+            availAlert.innerHTML = `Brak dostępnych sztuk tego modelu na magazynie!`;
+            qtyInput.value = 0;
+            document.getElementById('btn_save_plan').disabled = true;
+            document.getElementById('plan_live_results').innerHTML = '<h3>Obliczenia na żywo</h3><p>Brak sprzętu.</p>';
+            return;
+        }
+
+        const qty = parseInt(qtyInput.value) || 0;
+        document.getElementById('btn_save_plan').disabled = false;
+
+        if (selFasady.length > 0 && qty > 0) {
+            let sumW = 0, sumArea = 0, maxH = 0, sumD = 0;
+            let names = [];
+            
+            selFasady.forEach(id => {
+                const b = appData.buildings.find(x => x.id === id);
+                if (b) {
+                    sumW += b.w;
+                    sumArea += (b.w * b.h);
+                    maxH = Math.max(maxH, b.h);
+                    sumD += b.d;
+                    names.push(b.name);
+                }
+            });
+            
+            const avgD = sumD / selFasady.length;
+            const opt = optimizeProjection(sumW, maxH, avgD);
+            const proj = appData.projectors.find(x => x.model === model);
+            const totalLm = proj.lm * qty;
+            const lux = sumArea > 0 ? totalLm / sumArea : 0;
+            
+            let lensStr = "Wbudowany (stały)";
+            if (!model.includes('3400') && !model.includes('5500')) {
+                const lens = findLens(opt.tr);
+                lensStr = lens ? lens.model : "Brak idealnego";
+            }
+
+            currentPlanSelection = {
+                fasady: names.join(', '),
+                montaz: opt.mode,
+                proj: `${qty}x ${model}`,
+                lens: lensStr,
+                lm: totalLm,
+                lux: Math.round(lux)
+            };
+
+            let resHTML = `
+                <h3>Obliczenia na żywo</h3>
+                <p><strong>Połączona szerokość:</strong> ${sumW.toFixed(2)} m</p>
+                <p><strong>Maksymalna wysokość:</strong> ${maxH.toFixed(2)} m</p>
+                <p><strong>Wymagany Throw Ratio:</strong> ${opt.tr.toFixed(2)} (${opt.mode})</p>
+                <div class="metric" style="margin-top:15px; padding:10px;">
+                    <div>Sumaryczna jasność</div>
+                    <div class="metric-value">${totalLm} lm</div>
+                </div>
+                <div class="metric" style="margin-top:15px; padding:10px;">
+                    <div>Jasność końcowa</div>
+                    <div class="metric-value" style="color: ${lux < 80 ? '#ff8787' : '#8ce99a'}">${Math.round(lux)} Lux</div>
+                </div>
+            `;
+            if (lux < 80) resHTML += `<div class="alert alert-danger mt-3">Zbyt niska jasność. Zwiększ ilość projektorów (Stacking).</div>`;
+            else resHTML += `<div class="alert alert-success mt-3">Jasność jest odpowiednia.</div>`;
+            
+            document.getElementById('plan_live_results').innerHTML = resHTML;
+        } else {
+            currentPlanSelection = null;
+            document.getElementById('plan_live_results').innerHTML = '<h3>Obliczenia na żywo</h3><p>Wybierz fasadę i sprzęt.</p>';
+        }
+    }
+
+    function savePlan() {
+        if (currentPlanSelection) {
+            appData.plan.push(currentPlanSelection);
+            saveData();
+            updatePlannerLive();
+        }
+    }
+
+    function clearPlan() {
+        appData.plan = [];
+        saveData();
+        updatePlannerLive();
+    }
+
+    function addBuilding() {
+        appData.buildings.push({ id: Date.now(), name: 'Nowa Fasada', w: 10, h: 10, d: 20 });
+        saveData();
+    }
+
+    function updateBuilding(id, field, value) {
+        const b = appData.buildings.find(x => x.id === id);
+        if (b) {
+            b[field] = field === 'name' ? value : parseFloat(value) || 0;
+            saveData();
+        }
+    }
+
+    function removeBuilding(id) {
+        appData.buildings = appData.buildings.filter(x => x.id !== id);
+        saveData();
+    }
+
+    function renderAll() {
+        const pSel1 = document.getElementById('calc_proj');
+        const pSel2 = document.getElementById('plan_proj');
+        const prev1 = pSel1.value;
+        const prev2 = pSel2.value;
+        
+        pSel1.innerHTML = ''; pSel2.innerHTML = '';
+        appData.projectors.forEach(p => {
+            pSel1.innerHTML += `<option value="${p.model}">${p.model}</option>`;
+            pSel2.innerHTML += `<option value="${p.model}">${p.model}</option>`;
+        });
+        if (prev1) pSel1.value = prev1;
+        if (prev2) pSel2.value = prev2;
+
+        const bTable = document.querySelector('#buildings_table tbody');
+        bTable.innerHTML = '';
+        const fSel = document.getElementById('plan_fasady');
+        fSel.innerHTML = '';
+        
+        appData.buildings.forEach(b => {
+            bTable.innerHTML += `
+                <tr>
+                    <td><input type="text" value="${b.name}" onchange="updateBuilding(${b.id}, 'name', this.value)"></td>
+                    <td><input type="number" value="${b.w}" step="0.5" onchange="updateBuilding(${b.id}, 'w', this.value)"></td>
+                    <td><input type="number" value="${b.h}" step="0.5" onchange="updateBuilding(${b.id}, 'h', this.value)"></td>
+                    <td><input type="number" value="${b.d}" step="0.5" onchange="updateBuilding(${b.id}, 'd', this.value)"></td>
+                    <td><button class="danger" style="margin-top:0;" onclick="removeBuilding(${b.id})">X</button></td>
+                </tr>
+            `;
+            fSel.innerHTML += `<option value="${b.id}">${b.name} (${b.w}x${b.h}m)</option>`;
+        });
+
+        const pTable = document.querySelector('#plan_table tbody');
+        pTable.innerHTML = '';
+        appData.plan.forEach(p => {
+            pTable.innerHTML += `<tr><td>${p.fasady}</td><td>${p.montaz}</td><td>${p.proj}</td><td>${p.lens}</td><td>${p.lm}</td><td>${p.lux}</td></tr>`;
+        });
+
+        const invPTable = document.querySelector('#inv_proj_table tbody');
+        invPTable.innerHTML = '';
+        const gallery = document.getElementById('inventory_gallery');
+        gallery.innerHTML = '';
+        
+        appData.projectors.forEach(p => {
+            const avail = getAvailableProj(p.model);
+            const used = p.qty - avail;
+            
+            invPTable.innerHTML += `<tr><td>${p.model}</td><td>${p.qty}</td><td>${p.res}</td><td>${p.ports}</td><td>${p.lm}</td></tr>`;
+            
+            let gHtml = `
+                <div class="gallery-item">
+                    <div class="gallery-img-wrapper"><img class="gallery-img" src="${p.img}" alt="${p.model}"></div>
+                    <div class="gallery-text">
+                        <strong style="font-size: 1.1em; color: var(--text-main);">${p.model}</strong><br>
+                        <span style="color: var(--text-muted); font-size: 0.9em;">Lumeny: ${p.lm} lm</span><br>
+                        <span style="color: var(--accent-color); font-weight: bold;">Na magazynie: ${avail} z ${p.qty} szt.</span><br>
+                        ${used > 0 ? `<span style="color: #ff9800; font-size: 0.85em;">Wydane na realizację: ${used} szt.</span>` : ''}
+                    </div>
+                </div>
+            `;
+            gallery.innerHTML += gHtml;
+        });
+
+        const invLTable = document.querySelector('#inv_lens_table tbody');
+        invLTable.innerHTML = '';
+        appData.lenses.forEach(l => {
+            invLTable.innerHTML += `<tr><td>${l.model}</td><td>${l.qty}</td><td>${l.min}</td><td>${l.max}</td></tr>`;
+        });
+
+        updateCalc();
+    }
+
+    renderAll();
+</script>
+</body>
+</html>
